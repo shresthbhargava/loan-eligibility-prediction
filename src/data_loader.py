@@ -2,7 +2,8 @@
 import pandas as pd
 import numpy as np
 from sklearn.model_selection import train_test_split
-from config import DATA_RAW, TARGET, RANDOM_STATE, TEST_SIZE
+from config import (DATA_RAW, TARGET, RANDOM_STATE, TEST_SIZE,
+                    INCOME_P75, LOAN_AMOUNT_MEDIAN)
 from logger import get_logger
 logger = get_logger(__name__)
 
@@ -144,13 +145,11 @@ def engineer_features(df: pd.DataFrame) -> pd.DataFrame:
     )
 
     # ── Binary interaction flags ──────────────────────────────────────────────
-    income_75th = df['TotalIncome'].quantile(0.75)
-    df['IsHighIncome'] = (df['TotalIncome'] > income_75th).astype(int)
+    df['IsHighIncome'] = (df['TotalIncome'] > INCOME_P75).astype(int)
 
-    loan_median = df['LoanAmount'].fillna(0).median()
     df['IsSelfEmployedHighLoan'] = (
         (df['Self_Employed'] == 'Yes') &
-        (df['LoanAmount'].fillna(0) > loan_median)
+        (df['LoanAmount'].fillna(0) > LOAN_AMOUNT_MEDIAN)
     ).astype(int)
 
     df['HasCoapplicant'] = (df['CoapplicantIncome'] > 0).astype(int)

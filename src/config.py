@@ -57,6 +57,11 @@ ENGINEERED_BINARY = [
     "HasCoapplicant",
 ]
 
+# ── Flag cut-offs, learned from the training split only ──────────────────────
+# Fixed values so one live applicant is judged the same way as a training row.
+INCOME_P75         = 7550.5
+LOAN_AMOUNT_MEDIAN = 125.0
+
 # ── Model settings ────────────────────────────────────────────────────────────
 RANDOM_STATE = 42
 TEST_SIZE    = 0.2

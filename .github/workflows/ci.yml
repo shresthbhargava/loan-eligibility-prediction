@@ -27,6 +27,11 @@ jobs:
                       scikit-learn xgboost shap==0.46.0 \
                       joblib requests pytest httpx
 
+      - name: Run unit tests
+        run: |
+          pip install -r requirements.txt
+          python -m pytest -q tests
+
       - name: Run pipeline smoke test
         run: |
           python -c "
