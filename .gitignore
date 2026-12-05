@@ -10,3 +10,7 @@ logs/
 # Ignore extra models
 models/*
 !models/final_model.joblib
+!models/metadata.json
+!models/fairness.json
+.pytest_cache/
+.env

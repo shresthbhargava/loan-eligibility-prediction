@@ -14,11 +14,13 @@ import time
 import joblib
 import pandas as pd
 from pathlib import Path
+from sklearn.base import clone
+from sklearn.metrics import roc_auc_score
 
 sys.path.insert(0, str(Path(__file__).parent))
 
 from logger      import get_logger
-from config      import MODELS_DIR, DATA_PROCESSED, RANDOM_STATE
+from config      import MODELS_DIR, DATA_PROCESSED, RANDOM_STATE, NON_INCREASING
 from data_loader import (load_raw_data, clean_dependents,
                           handle_credit_history, encode_target,
                           engineer_features, get_X_y, get_train_val_split)
@@ -27,6 +29,14 @@ from trainer      import get_models, build_full_pipeline
 from evaluator    import evaluate_all_models
 
 logger = get_logger("train_pipeline")
+
+
+def constrain_loan_amount(pipeline, X_train, y_train):
+    """Refit so the score can only stay flat or fall as the loan amount grows."""
+    names = pipeline[:-1].fit(X_train, y_train).get_feature_names_out()
+    constraints = [-1 if n.split("__")[-1] in NON_INCREASING else 0 for n in names]
+    pipeline.set_params(classifier__monotonic_cst=constraints)
+    return pipeline.fit(X_train, y_train)
 
 
 def run_pipeline() -> dict:
@@ -94,14 +104,18 @@ def run_pipeline() -> dict:
 
     logger.info("\n%s", results_df.to_string())
 
-    best_name = results_df['roc_auc'].idxmax()
-    best_auc  = results_df.loc[best_name, 'roc_auc']
-    logger.info("  Best model: %s (AUC %.4f)", best_name, best_auc)
+    # The served model is always the constrained forest, even if another scores higher.
+    best_name = "RandomForest"
+    final = constrain_loan_amount(clone(fitted[best_name]), X_train, y_train)
+    best_auc = roc_auc_score(y_val, final.predict_proba(X_val)[:, 1])
+    results_df.loc["RandomForestConstrained"] = {
+        **results_df.loc[best_name].to_dict(),
+        **evaluate_all_models({"x": final}, X_val, y_val).loc["x"].to_dict(),
+    }
+    logger.info("  Final model: constrained %s (AUC %.4f)", best_name, best_auc)
 
-    # ── Step 5: Save final model ─────────────────────────────────────────────
-    logger.info("Step 5/5: Saving final model")
     final_path = MODELS_DIR / "final_model.joblib"
-    joblib.dump(fitted[best_name], final_path)
+    joblib.dump(final, final_path)
 
     # Save evaluation results for CI/CD checks
     results_path = DATA_PROCESSED / "evaluation_results.csv"

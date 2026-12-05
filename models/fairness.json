@@ -1,5 +1,5 @@
 {
-  "threshold": 0.83,
+  "threshold": 0.82,
   "rows": [
     {
       "attribute": "Gender",
@@ -12,43 +12,43 @@
       "attribute": "Gender",
       "group": "Male",
       "applicants": 96,
-      "approval_rate": 0.323,
-      "good_applicants_approved": 0.414
+      "approval_rate": 0.344,
+      "good_applicants_approved": 0.429
     },
     {
       "attribute": "Married",
       "group": "No",
       "applicants": 44,
-      "approval_rate": 0.136,
-      "good_applicants_approved": 0.24
+      "approval_rate": 0.182,
+      "good_applicants_approved": 0.32
     },
     {
       "attribute": "Married",
       "group": "Yes",
       "applicants": 79,
       "approval_rate": 0.354,
-      "good_applicants_approved": 0.433
+      "good_applicants_approved": 0.417
     },
     {
       "attribute": "Property_Area",
       "group": "Rural",
       "applicants": 34,
-      "approval_rate": 0.235,
-      "good_applicants_approved": 0.318
+      "approval_rate": 0.176,
+      "good_applicants_approved": 0.227
     },
     {
       "attribute": "Property_Area",
       "group": "Semiurban",
       "applicants": 49,
-      "approval_rate": 0.367,
-      "good_applicants_approved": 0.472
+      "approval_rate": 0.449,
+      "good_applicants_approved": 0.583
     },
     {
       "attribute": "Property_Area",
       "group": "Urban",
       "applicants": 40,
       "approval_rate": 0.2,
-      "good_applicants_approved": 0.296
+      "good_applicants_approved": 0.259
     }
   ]
 }

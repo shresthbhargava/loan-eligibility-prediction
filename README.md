@@ -1,153 +1,105 @@
-# 🏦 Loan Eligibility Prediction System
+# Loan decision review
 
-[![CI Pipeline](https://github.com/shresthbhargava/loan-eligibility-prediction/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/shresthbhargava/loan-eligibility-prediction/actions)
-[![Live Demo](https://img.shields.io/badge/Demo-Hugging%20Face-yellow)](https://huggingface.co/spaces/shresth0/loan-eligibility-predictor)
-[![API](https://img.shields.io/badge/API-Render-blue)](https://loan-eligibility-prediction-4nh7.onrender.com/docs)
-[![Python](https://img.shields.io/badge/Python-3.11-green)](https://python.org)
+A loan approval model with the parts a reviewer would ask about: reasons for each score,
+what-if changes, approval rates by group and answers from a lending policy.
 
-> End-to-end ML system for loan approval prediction with explainable AI,
-> production API, and interactive dashboard.
+A student project on a public dataset of 614 records. Not for real lending decisions.
 
-## Live Demo
+- Website and API: https://loan-eligibility-prediction-4nh7.onrender.com (first load can be slow)
+- API reference: `/docs`
+- Streamlit version: https://huggingface.co/spaces/shresth0/loan-eligibility-predictor
 
-| Component | URL |
-|-----------|-----|
-| Interactive Dashboard | [Hugging Face Spaces](https://huggingface.co/spaces/shresth0/loan-eligibility-predictor) |
-| REST API | [Render](https://loan-eligibility-prediction-4nh7.onrender.com/docs) |
+## What it does
 
-> Note: First request may take 30-60s (Render free tier cold start)
+| Part | How |
+|---|---|
+| Score and decision | Random Forest behind FastAPI, single or batch (up to 100) |
+| Reasons | SHAP values for each applicant |
+| What-if | Re-scores the application with one change |
+| Fairness check | Approval rates by group on validation data |
+| Policy questions | LangChain TF-IDF retrieval, answered by a Groq model when `GROQ_API_KEY` is set |
 
 ## Results
 
-| Model | Val AUC | F1 | Precision | Recall |
-|-------|---------|-----|-----------|--------|
-| **Random Forest** | **0.852** | **0.867** | **0.852** | **0.882** |
-| XGBoost | 0.846 | 0.867 | 0.852 | 0.882 |
-| Decision Tree | 0.830 | 0.903 | 0.878 | 0.929 |
-| Gradient Boosting | 0.793 | 0.874 | 0.854 | 0.894 |
-| Logistic Regression | 0.750 | 0.786 | 0.694 | 0.906 |
+123 validation rows.
 
-The table uses a 0.5 threshold on 123 validation rows.
+| Model | ROC-AUC | F1 at 0.5 |
+|---|---|---|
+| Random Forest, constrained (served) | 0.853 | 0.910 |
+| Random Forest | 0.865 | 0.904 |
+| XGBoost | 0.841 | 0.867 |
+| Decision Tree | 0.830 | 0.903 |
+| Gradient Boosting | 0.794 | 0.867 |
+| Logistic Regression | 0.750 | 0.792 |
 
-**Business threshold:** 0.83, chosen from out-of-fold predictions on the training split
-(cost of a bad approval ₹50k, of a wrong rejection ₹10k). On validation: precision 0.941,
-recall 0.376, accuracy 0.553, cost ₹6.3L against ₹7.5L at 0.5. The model rejects many good
-applicants at this setting. Cross-validation AUC is 0.743.
+Cross-validation AUC on the training split is 0.757, well below the validation figure.
 
-## Decision review and fairness
+## Decisions and what they cost
 
-The dashboard shows the decision, its main factors, what-if changes and approval rates by group.
-On 123 validation rows at the 0.83 threshold, women were approved 12% of the time (25 applicants)
-and men 32% (96). The sample is small, and the model currently uses gender and marital status.
+**A larger loan never raises the score.** The unconstrained model sometimes scored a smaller
+loan lower. Monotonic constraints fix this; validation AUC moves from 0.865 to 0.853.
 
-## Policy assistant
+**Gender and marital status are not inputs.** The API still accepts them so groups can be checked.
 
-`POST /ask` retrieves sections of a demo lending policy with LangChain TF-IDF and, when
-`GROQ_API_KEY` is set, has a Groq model answer from them. The policy and the 20 test questions
-were written for this project. The right section is ranked first for 15 of 20 and is in the
-top three for 16 of 20. Answer quality has not been measured.
+**Threshold 0.82.** Chosen from out-of-fold training predictions, assuming a bad approval costs
+50,000 and a wrong rejection 10,000. On validation it approves only 38.8% of the applications
+the records approved (accuracy 0.553) and costs 6.7 lakh, worse than 6.4 lakh at 0.5.
+It would need more data before anyone relied on it.
 
-## Web interface
+## Known gap: approval rates by gender
 
-The API also serves a web page at `/` (files in `web/`): live scoring, factors, what-if changes,
-approval rates by group and policy questions. The Streamlit app remains as a second interface.
+At 0.82 the model approves 12% of women (25 rows) and 34% of men (96 rows).
+Run `python src/gap_analysis.py` for the evidence:
 
-## Architecture
+- Across all records, past approval rates are close: 67% for women, 69% for men.
+- In the validation sample they are not: 56% and 73%.
+- Women have a co-applicant about half as often.
+- The gap is present at 0.5 (60% and 79%) and widens in relative terms as the threshold rises.
 
-```
-Applicant Input
-      │
-      ▼
-Streamlit UI (HF Spaces)
-      │  HTTP POST /predict
-      ▼
-FastAPI Backend (Render)
-      │
-      ├── Pydantic validation
-      ├── Feature engineering (21 features)
-      ├── RandomForest inference
-      ├── SHAP explanation
-      └── OOD detection
-```
+These are associations in a small sample, not proof of a cause. Removing the two columns did
+not close the gap.
 
-## Features
+## A bug worth knowing about
 
-- **5 ML models** trained and compared with cross-validation
-- **21 features** including engineered financial ratios (DTI, EMI burden)
-- **SHAP explainability** — every prediction explained by feature contributions
-- **Cost-optimized threshold** — tuned to minimize bank's financial loss
-- **OOD detection** — flags inputs outside training distribution
-- **FastAPI backend** — single and batch prediction with Pydantic validation
-- **Streamlit dashboard** — probability gauge, SHAP waterfall, risk category
-- **Docker** — containerized for reproducible deployment
-- **CI/CD** — GitHub Actions runs tests on every push
+Two flags were once computed from whatever rows were passed in, so a single live applicant was
+compared with themselves. 181 of 614 rows got different features when served one at a time.
+The cut-offs are now fixed from the training split, and a test covers it.
 
-## Project Structure
+## Policy assistant limits
 
-```
-loan-eligibility-predictor/
-├── src/
-│   ├── config.py           # central configuration
-│   ├── data_loader.py      # loading + feature engineering
-│   ├── preprocessor.py     # sklearn pipeline
-│   ├── trainer.py          # model definitions
-│   ├── evaluator.py        # metrics and visualization
-│   ├── explainer.py        # SHAP analysis
-│   └── train_pipeline.py   # end-to-end training script
-├── api/
-│   └── main.py             # FastAPI application
-├── app/
-│   └── streamlit_app.py    # Streamlit dashboard
-├── notebooks/
-│   ├── 01_data_exploration.ipynb
-│   ├── 02_eda.ipynb
-│   ├── 03_model_training.ipynb
-│   ├── 04_hyperparameter_tuning.ipynb
-│   ├── 05_feature_engineering.ipynb
-│   └── 06_shap_explainability.ipynb
-├── Dockerfile
-├── requirements.txt
-└── .github/workflows/ci.yml
-```
+The policy and its 20 test questions were written for this project. The right section ranks
+first for 15 and is in the top three for 16. Retrieval is keyword based, not embeddings.
+The quality of the written answers has not been measured.
 
-## Quick Start
+## Run it
+
+Python 3.11.
 
 ```bash
-git clone https://github.com/YOUR_USERNAME/loan-eligibility-predictor
-cd loan-eligibility-predictor
-pip install -r requirements.txt
+git clone https://github.com/shresthbhargava/loan-eligibility-prediction
+cd loan-eligibility-prediction
+pip install -r requirements.txt -r requirements-dev.txt
+uvicorn api.main:app --port 8000     # website on http://localhost:8000
+python -m pytest -q tests
+```
 
-# Train model
+To rebuild the model (needs `matplotlib` and `seaborn`):
+
+```bash
 python src/train_pipeline.py
 python src/select_threshold.py
 python src/fairness_report.py
-
-# Start API
-uvicorn api.main:app --port 8000
-
-# Start dashboard (new terminal)
-streamlit run app/streamlit_app.py
 ```
 
-## Key Technical Decisions
+## Layout
 
-**Why Random Forest?**
-It had the highest validation AUC, only slightly above XGBoost. Decision Tree had higher F1.
-
-**Why threshold 0.83 instead of 0.5?**
-A bad approval is assumed to cost five times a wrong rejection. See the results above.
-
-**Why SHAP over feature importance?**
-sklearn's feature importance measures split frequency, not contribution
-magnitude. SHAP provides signed, per-prediction explanations required
-for regulatory compliance (GDPR Article 22, EU AI Act).
-
-## Tech Stack
-
-`Python` `Pandas` `Scikit-learn` `XGBoost` `SHAP`
-`FastAPI` `Streamlit` `Plotly` `Docker` `GitHub Actions`
-`Render` `Hugging Face Spaces`
-
-## Author
-
-**Shresth** — [GitHub](https://github.com/shresthbhargava) · [LinkedIn](https://linkedin.com/in/shresth-bhargava/)
+| Path | Contents |
+|---|---|
+| `api/` | FastAPI service |
+| `web/` | Website served by the API |
+| `app.py` | Streamlit interface |
+| `src/` | Data, training, threshold, fairness and retrieval code |
+| `models/` | Model, threshold and fairness report |
+| `data/` | Dataset and demo policy |
+| `tests/` | Feature, API, model rule and retrieval tests |
+| `notebooks/` | Early exploration; their numbers are older than this README |

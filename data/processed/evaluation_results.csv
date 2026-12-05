@@ -1,6 +1,7 @@
 model,accuracy,precision,recall,f1,roc_auc
-RandomForest,0.813,0.8523,0.8824,0.8671,0.852
-XGBoost,0.813,0.8523,0.8824,0.8671,0.8464
+RandomForest,0.8618,0.8696,0.9412,0.904,0.865
+XGBoost,0.8211,0.8539,0.8941,0.8736,0.8406
 DecisionTree,0.8618,0.8778,0.9294,0.9029,0.8303
-GradientBoosting,0.8211,0.8539,0.8941,0.8736,0.7926
-LogisticRegression,0.6585,0.6937,0.9059,0.7857,0.7498
+GradientBoosting,0.813,0.8523,0.8824,0.8671,0.7941
+LogisticRegression,0.6667,0.6964,0.9176,0.7919,0.7495
+RandomForestConstrained,0.8699,0.871,0.9529,0.9101,0.8529

@@ -25,8 +25,6 @@ NUMERICAL_FEATURES = [
 ]
 
 CATEGORICAL_FEATURES = [
-    "Gender",
-    "Married",
     "Education",
     "Self_Employed",
     "Property_Area",
@@ -61,6 +59,11 @@ ENGINEERED_BINARY = [
 # Fixed values so one live applicant is judged the same way as a training row.
 INCOME_P75         = 7550.5
 LOAN_AMOUNT_MEDIAN = 125.0
+
+# Gender and Married are deliberately not model inputs.
+# A larger loan must never raise the approval score.
+NON_INCREASING = ["LoanAmount", "LoanAmountLog", "LoanAmountPerIncome",
+                  "EMI_to_Income_ratio", "IsSelfEmployedHighLoan"]
 
 # ── Model settings ────────────────────────────────────────────────────────────
 RANDOM_STATE = 42
