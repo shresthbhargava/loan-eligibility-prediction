@@ -123,8 +123,8 @@ def applicant_form():
                 "Credit history", [1, 0, -1],
                 format_func={1: "Clean", 0: "Has defaults", -1: "Unknown"}.get),
             "Property_Area": middle.selectbox("Property area", ["Semiurban", "Urban", "Rural"]),
-            "Gender": right.selectbox("Gender", ["Female", "Male"]),
-            "Married": right.selectbox("Married", ["No", "Yes"]),
+            "Gender": right.selectbox("Gender (not used)", ["Female", "Male"]),
+            "Married": right.selectbox("Married (not used)", ["No", "Yes"]),
             "Dependents": right.selectbox("Dependents", ["0", "1", "2", "3+"]),
             "Education": right.selectbox("Education", ["Graduate", "Not Graduate"]),
             "Self_Employed": right.selectbox("Self-employed", ["No", "Yes"]),
@@ -162,7 +162,7 @@ def show_fairness():
              "The last column counts only applicants whose loan was approved in the records.")
     st.dataframe(table, hide_index=True, use_container_width=True)
     st.caption("Groups are small, so treat gaps as a reason to investigate, not as proof. "
-               "The model currently uses gender and marital status.")
+               "The model does not use gender or marital status, yet a gap remains.")
 
 
 def main():

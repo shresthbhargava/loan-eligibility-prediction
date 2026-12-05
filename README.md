@@ -21,24 +21,26 @@
 
 | Model | Val AUC | F1 | Precision | Recall |
 |-------|---------|-----|-----------|--------|
-| **Random Forest** | **0.852** | **0.867** | **0.852** | **0.882** |
-| XGBoost | 0.846 | 0.867 | 0.852 | 0.882 |
+| **Random Forest, constrained (served)** | **0.853** | **0.910** | **0.871** | **0.953** |
+| Random Forest | 0.865 | 0.904 | 0.870 | 0.941 |
+| XGBoost | 0.841 | 0.867 | 0.854 | 0.882 |
 | Decision Tree | 0.830 | 0.903 | 0.878 | 0.929 |
-| Gradient Boosting | 0.793 | 0.874 | 0.854 | 0.894 |
-| Logistic Regression | 0.750 | 0.786 | 0.694 | 0.906 |
+| Gradient Boosting | 0.794 | 0.867 | 0.852 | 0.882 |
+| Logistic Regression | 0.750 | 0.792 | 0.696 | 0.918 |
 
-The table uses a 0.5 threshold on 123 validation rows.
+The table uses a 0.5 threshold on 123 validation rows. The served model gives up a little AUC so
+that a larger loan can never raise the score. Gender and marital status are not inputs.
 
-**Business threshold:** 0.83, chosen from out-of-fold predictions on the training split
-(cost of a bad approval ₹50k, of a wrong rejection ₹10k). On validation: precision 0.941,
-recall 0.376, accuracy 0.553, cost ₹6.3L against ₹7.5L at 0.5. The model rejects many good
-applicants at this setting. Cross-validation AUC is 0.743.
+**Business threshold:** 0.82, chosen from out-of-fold predictions on the training split
+(bad approval ₹50k, wrong rejection ₹10k). On validation it gives precision 0.917, recall 0.388,
+accuracy 0.553 and cost ₹6.7L, which is worse than ₹6.4L at 0.5. Cross-validation AUC is 0.757.
 
 ## Decision review and fairness
 
 The dashboard shows the decision, its main factors, what-if changes and approval rates by group.
-On 123 validation rows at the 0.83 threshold, women were approved 12% of the time (25 applicants)
-and men 32% (96). The sample is small, and the model currently uses gender and marital status.
+On 123 validation rows at the 0.82 threshold, women were approved 12% of the time (25 applicants)
+and men 34% (96). Removing gender and marital status from the inputs did not close the gap.
+The sample is small.
 
 ## Policy assistant
 
@@ -131,10 +133,11 @@ streamlit run app/streamlit_app.py
 
 ## Key Technical Decisions
 
-**Why Random Forest?**
-It had the highest validation AUC, only slightly above XGBoost. Decision Tree had higher F1.
+**Why a constrained Random Forest?**
+The unconstrained model could lower a score when the loan got smaller. The served model never
+raises a score for a larger loan, at the cost of a little validation AUC (0.865 to 0.853).
 
-**Why threshold 0.83 instead of 0.5?**
+**Why threshold 0.82 instead of 0.5?**
 A bad approval is assumed to cost five times a wrong rejection. See the results above.
 
 **Why SHAP over feature importance?**
