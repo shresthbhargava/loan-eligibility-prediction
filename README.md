@@ -40,6 +40,13 @@ The dashboard shows the decision, its main factors, what-if changes and approval
 On 123 validation rows at the 0.83 threshold, women were approved 12% of the time (25 applicants)
 and men 32% (96). The sample is small, and the model currently uses gender and marital status.
 
+## Policy assistant
+
+`POST /ask` retrieves sections of a demo lending policy with LangChain TF-IDF and, when
+`GROQ_API_KEY` is set, has a Groq model answer from them. The policy and the 20 test questions
+were written for this project. The right section is ranked first for 15 of 20 and is in the
+top three for 16 of 20. Answer quality has not been measured.
+
 ## Architecture
 
 ```

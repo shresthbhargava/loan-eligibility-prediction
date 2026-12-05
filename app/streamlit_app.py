@@ -1,7 +1,8 @@
-"""Loan decision review: decision, reasons, what-if changes and a fairness check.
+"""Loan decision review: decision, reasons, what-if changes, fairness and policy questions.
 
 Talks to the FastAPI service; set API_URL to point somewhere else.
 """
+import html
 import os
 
 import pandas as pd
@@ -41,6 +42,69 @@ def scenarios(applicant):
     return [(name, {**applicant, **change}) for name, change in options]
 
 
+STYLE = """<style>
+[data-testid='stDecoration'] {display:none}
+.stApp {background:#f6f4ef}
+.block-container {padding-top:2rem; max-width:1100px}
+.banner {background:#14343f; color:#fff; padding:28px 32px; border-radius:6px; border-bottom:6px solid #d9822b}
+.banner h1 {color:#fff; margin:0; padding:0; font-size:2rem}
+.banner p {color:#cfe0e3; margin:6px 0 0}
+[data-testid='stForm'] {background:#fff; border:1px solid #ded9ce}
+.card {background:#fff; border:1px solid #ded9ce; border-radius:6px; padding:20px 24px; margin:10px 0}
+.verdict {font-size:1.8rem; font-weight:700}
+.track {position:relative; height:14px; background:#e8e4da; border-radius:3px; margin:14px 0 6px}
+.fill {height:100%; border-radius:3px}
+.mark {position:absolute; top:-5px; width:3px; height:24px; background:#1c1c1c}
+.row {display:grid; grid-template-columns:220px 1fr 70px; gap:12px; align-items:center; margin:8px 0}
+.bar {height:12px; border-radius:2px}
+</style>"""
+
+BANNER = """<div class='banner'><h1>Loan decision review</h1>
+<p>Decision, reasons, fairness and policy answers. A demonstration on 614 public records, not for real lending.</p></div>"""
+
+GOOD, BAD = "#2f7d5c", "#b4472f"
+
+
+def verdict_card(result):
+    score, needed = result["approval_probability"], result["threshold_used"]
+    colour = GOOD if result["decision"] == "Approved" else BAD
+    st.markdown(f"""<div class='card'>
+<div class='verdict' style='color:{colour}'>{html.escape(result["decision"])}</div>
+<div>Model score {score:.0%}. Score needed {needed:.0%} (black line).</div>
+<div class='track'><div class='fill' style='width:{score:.1%};background:{colour}'></div>
+<div class='mark' style='left:{needed:.1%}'></div></div></div>""", unsafe_allow_html=True)
+
+
+def factor_card(factors):
+    largest = max((abs(f["shap_value"]) for f in factors), default=0) or 1
+    rows = "".join(
+        f"<div class='row'><div>{html.escape(label(f['feature']))}</div>"
+        f"<div><div class='bar' style='width:{abs(f['shap_value']) / largest:.0%};"
+        f"background:{GOOD if f['shap_value'] > 0 else BAD}'></div></div>"
+        f"<div>{f['shap_value']:+.3f}</div></div>" for f in factors)
+    st.markdown(f"<div class='card'>{rows}<small>Green raised the score. Red lowered it.</small></div>",
+                unsafe_allow_html=True)
+
+
+def show_policy():
+    st.write("Ask about the lending policy. The policy is invented for this demonstration.")
+    with st.form("policy"):
+        question = st.text_input("Question", placeholder="Can I appeal a rejected application?",
+                                 max_chars=300)
+        submitted = st.form_submit_button("Ask", type="primary")
+    if not submitted or len(question.strip()) < 3:
+        return
+    reply = call("POST", "/ask", json={"question": question})
+    if reply["answer"]:
+        with st.container(border=True):
+            st.text(reply["answer"])
+    else:
+        st.info("No language model is configured, so here are the closest policy sections.")
+    for source in reply["sources"]:
+        with st.expander(source["section"], expanded=not reply["answer"]):
+            st.write(source["text"])
+
+
 def call(method, path, **kwargs):
     response = requests.request(method, f"{API_URL}{path}", timeout=90, **kwargs)
     response.raise_for_status()
@@ -71,20 +135,12 @@ def applicant_form():
 
 def show_decision(applicant):
     result = call("POST", "/predict", json=applicant)
-    a, b, c = st.columns(3)
-    a.metric("Decision", result["decision"])
-    b.metric("Model score", f"{result['approval_probability']:.0%}")
-    c.metric("Score needed", f"{result['threshold_used']:.0%}")
+    verdict_card(result)
     for warning in result["warnings"]:
         st.warning(warning)
 
     st.subheader("Main factors")
-    st.table(pd.DataFrame([
-        {"Factor": label(f["feature"]),
-         "Effect": "Raised the score" if f["shap_value"] > 0 else "Lowered the score",
-         "Size": f"{abs(f['shap_value']):.3f}"}
-        for f in result["top_factors"]
-    ]).set_index("Factor"))
+    factor_card(result["top_factors"])
 
     st.subheader("How changes affect the score")
     options = scenarios(applicant)
@@ -111,11 +167,8 @@ def show_fairness():
 
 def main():
     st.set_page_config(page_title="Loan decision review", layout="wide")
-    # Hide Streamlit's coloured top stripe.
-    st.markdown("<style>[data-testid='stDecoration']{display:none}</style>", unsafe_allow_html=True)
-    st.title("Loan decision review")
-    st.write("A demonstration on a public dataset of 614 records. Not for real lending decisions.")
-    review, fairness = st.tabs(["Review an application", "Fairness check"])
+    st.markdown(STYLE + BANNER, unsafe_allow_html=True)
+    review, fairness, policy = st.tabs(["Review an application", "Fairness check", "Ask the policy"])
     try:
         with review:
             applicant, submitted = applicant_form()
@@ -124,6 +177,8 @@ def main():
                     show_decision(applicant)
         with fairness:
             show_fairness()
+        with policy:
+            show_policy()
     except requests.RequestException as error:
         st.error(f"The model service did not respond: {error}")
 

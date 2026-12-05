@@ -10,6 +10,7 @@ COPY src/     ./src/
 COPY api/     ./api/
 COPY models/  ./models/
 COPY data/raw/ ./data/raw/
+COPY data/policy/ ./data/policy/
 
 ENV PYTHONPATH=/app
 ENV PYTHONUNBUFFERED=1
