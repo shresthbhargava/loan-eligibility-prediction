@@ -47,3 +47,13 @@ def test_batch_matches_single_predictions(client):
 @pytest.mark.parametrize("size", [0, 101])
 def test_batch_size_limits(client, size):
     assert client.post("/predict/batch", json=[APPLICANT] * size).status_code == 422
+
+
+def test_fairness_report_is_current(client):
+    from fairness_report import build_report
+    assert client.get("/fairness").json() == build_report()
+
+
+@pytest.mark.parametrize("path", ["/", "/static/style.css", "/static/app.js"])
+def test_website_is_served(client, path):
+    assert client.get(path).status_code == 200

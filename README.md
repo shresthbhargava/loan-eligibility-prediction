@@ -34,6 +34,24 @@ The table uses a 0.5 threshold on 123 validation rows.
 recall 0.376, accuracy 0.553, cost ₹6.3L against ₹7.5L at 0.5. The model rejects many good
 applicants at this setting. Cross-validation AUC is 0.743.
 
+## Decision review and fairness
+
+The dashboard shows the decision, its main factors, what-if changes and approval rates by group.
+On 123 validation rows at the 0.83 threshold, women were approved 12% of the time (25 applicants)
+and men 32% (96). The sample is small, and the model currently uses gender and marital status.
+
+## Policy assistant
+
+`POST /ask` retrieves sections of a demo lending policy with LangChain TF-IDF and, when
+`GROQ_API_KEY` is set, has a Groq model answer from them. The policy and the 20 test questions
+were written for this project. The right section is ranked first for 15 of 20 and is in the
+top three for 16 of 20. Answer quality has not been measured.
+
+## Web interface
+
+The API also serves a web page at `/` (files in `web/`): live scoring, factors, what-if changes,
+approval rates by group and policy questions. The Streamlit app remains as a second interface.
+
 ## Architecture
 
 ```
@@ -102,6 +120,7 @@ pip install -r requirements.txt
 # Train model
 python src/train_pipeline.py
 python src/select_threshold.py
+python src/fairness_report.py
 
 # Start API
 uvicorn api.main:app --port 8000

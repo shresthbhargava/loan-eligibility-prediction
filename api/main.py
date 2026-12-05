@@ -28,12 +28,15 @@ from typing import Optional
 
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, field_validator
 
 # Add src/ to path so we can import our modules
 sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 
 from logger import get_logger
+from policy_assistant import ask
 from config import MODELS_DIR
 from data_loader import (clean_dependents, handle_credit_history,
                           engineer_features)
@@ -486,3 +489,41 @@ async def predict_batch(applicants: list[ApplicantInput]):
         raise HTTPException(status_code=422,
                             detail=f"Send between 1 and {MAX_BATCH} applicants")
     return [await predict(a) for a in applicants]
+
+
+@app.get("/fairness", tags=["System"])
+async def fairness():
+    """Validation approval rates by group, produced by src/fairness_report.py."""
+    return json.loads((MODELS_DIR / "fairness.json").read_text())
+
+
+ASK_LIMIT = 20            # questions per minute, protects the model quota
+_asked: list[float] = []
+
+
+class Question(BaseModel):
+    question: str = Field(..., min_length=3, max_length=300)
+
+
+@app.post("/ask", tags=["Policy"])
+def ask_policy(body: Question):
+    """Answers from the demo lending policy and returns the sections used."""
+    now = time.time()
+    _asked[:] = [t for t in _asked if now - t < 60]
+    if len(_asked) >= ASK_LIMIT:
+        raise HTTPException(status_code=429, detail="Too many questions, try again in a minute")
+    _asked.append(now)
+    try:
+        return ask(body.question)
+    except Exception:
+        logger.exception("Policy answer failed")
+        raise HTTPException(status_code=502, detail="The language model did not respond")
+
+
+WEB_DIR = Path(__file__).parent.parent / "web"
+app.mount("/static", StaticFiles(directory=WEB_DIR), name="static")
+
+
+@app.get("/", include_in_schema=False)
+def website():
+    return FileResponse(WEB_DIR / "index.html")

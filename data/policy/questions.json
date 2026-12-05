@@ -1,0 +1,22 @@
+[
+ ["What happens if I have defaulted before?", "Credit history"],
+ ["My credit record is unknown, what next?", "Credit history"],
+ ["Which papers does a salaried person need?", "Income documents"],
+ ["I run my own business, what proof do I submit?", "Income documents"],
+ ["Does my spouse's salary count if they co-apply?", "Co-applicants"],
+ ["Is a co-applicant responsible for paying back?", "Co-applicants"],
+ ["What is the longest repayment period?", "Loan term"],
+ ["Does a longer term cost more interest?", "Loan term"],
+ ["How big can my monthly instalment be?", "Instalment limit"],
+ ["My EMI is above the limit, what can I do?", "Instalment limit"],
+ ["Can I appeal a rejected application?", "Rejection and appeal"],
+ ["Will I be told why I was turned down?", "Rejection and appeal"],
+ ["Does the model decide on its own?", "Human review"],
+ ["What if my score is near the cut-off?", "Human review"],
+ ["Can an officer reject me because of gender?", "Fair lending"],
+ ["How often are approval rates checked?", "Fair lending"],
+ ["How long is my data kept after rejection?", "Data privacy"],
+ ["Can I correct wrong information about me?", "Data privacy"],
+ ["Do rural homes qualify?", "Property area"],
+ ["What extra record is needed for village land?", "Property area"]
+]

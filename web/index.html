@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Loan decision review</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header>
+  <svg class="guilloche" aria-hidden="true" preserveAspectRatio="xMidYMid slice" viewBox="0 0 1200 320"></svg>
+  <nav><strong>Loan decision review</strong>
+    <span><a href="#apply">Apply</a><a href="#fair">Fairness</a><a href="#policy">Policy</a><a href="/docs">API</a></span></nav>
+  <h1>See why a loan is approved or declined.</h1>
+  <p>Move the numbers and watch the decision change. A student project on 614 public records, not a real lender.</p>
+</header>
+
+<main>
+<section id="apply" class="desk">
+  <form id="form">
+    <h2>The application</h2>
+    <label class="range">Your monthly income <output data-for="ApplicantIncome" data-unit="rupees"></output>
+      <input type="range" name="ApplicantIncome" min="1000" max="30000" step="500" value="5000"></label>
+    <label class="range">Co-applicant’s monthly income <output data-for="CoapplicantIncome" data-unit="rupees"></output>
+      <input type="range" name="CoapplicantIncome" min="0" max="20000" step="500" value="0"></label>
+    <label class="range">Loan amount <output data-for="LoanAmount" data-unit="thousands"></output>
+      <input type="range" name="LoanAmount" min="10" max="700" step="5" value="150"></label>
+    <div class="grid">
+      <label>Repay over<select name="Loan_Amount_Term" data-number><option>120</option><option>180</option><option>240</option><option>300</option><option selected>360</option><option>480</option></select></label>
+      <label>Credit history<select name="Credit_History" data-number><option value="1">Clean</option><option value="0">Has defaults</option><option value="-1">Unknown</option></select></label>
+      <label>Property area<select name="Property_Area"><option>Semiurban</option><option>Urban</option><option>Rural</option></select></label>
+      <label>Dependents<select name="Dependents"><option>0</option><option>1</option><option>2</option><option>3+</option></select></label>
+      <label>Education<select name="Education"><option>Graduate</option><option>Not Graduate</option></select></label>
+      <label>Self-employed<select name="Self_Employed"><option>No</option><option>Yes</option></select></label>
+      <label>Gender<select name="Gender"><option>Female</option><option>Male</option></select></label>
+      <label>Married<select name="Married"><option>No</option><option>Yes</option></select></label>
+    </div>
+  </form>
+
+  <article class="slip" aria-live="polite">
+    <h2>Decision slip</h2>
+    <p id="status">Contacting the model. The first request can take a minute.</p>
+    <div id="result" hidden>
+      <div class="score"><span id="score"></span><small>model score, <span id="needed"></span> needed</small></div>
+      <div id="stamp" class="stamp"></div>
+      <div class="ruler"><i id="fill"></i><b id="mark"></b></div>
+      <ul id="warnings"></ul>
+      <h3>What moved the score</h3><div id="factors"></div>
+      <h3>If one thing changed</h3><table><tbody id="whatif"></tbody></table>
+    </div>
+  </article>
+</section>
+
+<section id="fair">
+  <h2>Who gets approved</h2>
+  <p>Share of each group the model approves on held-out data. Groups are small, so a gap is a reason to investigate, not proof. The model currently uses gender and marital status.</p>
+  <div id="groups"></div>
+</section>
+
+<section id="policy">
+  <h2>Ask the lending policy</h2>
+  <p>The policy was written for this demonstration.</p>
+  <form id="ask"><input name="question" aria-label="Question" maxlength="300" minlength="3" required placeholder="Can I appeal a rejected application?"><button>Ask</button></form>
+  <div class="chips"><button type="button">What papers does a salaried person need?</button><button type="button">How big can my instalment be?</button><button type="button">Does the model decide on its own?</button></div>
+  <div id="answer" aria-live="polite"></div>
+</section>
+</main>
+<script src="/static/app.js"></script>
+</body>
+</html>
