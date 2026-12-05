@@ -21,13 +21,18 @@
 
 | Model | Val AUC | F1 | Precision | Recall |
 |-------|---------|-----|-----------|--------|
-| **Random Forest** | **0.8548** | **0.8837** | **0.8736** | **0.8941** |
-| XGBoost | 0.8421 | 0.8671 | 0.8523 | 0.8824 |
-| Decision Tree | 0.8303 | 0.9029 | 0.8778 | 0.9294 |
-| Gradient Boosting | 0.7926 | 0.8736 | 0.8539 | 0.8941 |
-| Logistic Regression | 0.7480 | 0.7857 | 0.6937 | 0.9059 |
+| **Random Forest** | **0.852** | **0.867** | **0.852** | **0.882** |
+| XGBoost | 0.846 | 0.867 | 0.852 | 0.882 |
+| Decision Tree | 0.830 | 0.903 | 0.878 | 0.929 |
+| Gradient Boosting | 0.793 | 0.874 | 0.854 | 0.894 |
+| Logistic Regression | 0.750 | 0.786 | 0.694 | 0.906 |
 
-**Business threshold:** 0.77 (cost-optimized: FP=₹50k, FN=₹10k → saves ₹13.4L vs default)
+The table uses a 0.5 threshold on 123 validation rows.
+
+**Business threshold:** 0.83, chosen from out-of-fold predictions on the training split
+(cost of a bad approval ₹50k, of a wrong rejection ₹10k). On validation: precision 0.941,
+recall 0.376, accuracy 0.553, cost ₹6.3L against ₹7.5L at 0.5. The model rejects many good
+applicants at this setting. Cross-validation AUC is 0.743.
 
 ## Architecture
 
@@ -54,7 +59,7 @@ FastAPI Backend (Render)
 - **SHAP explainability** — every prediction explained by feature contributions
 - **Cost-optimized threshold** — tuned to minimize bank's financial loss
 - **OOD detection** — flags inputs outside training distribution
-- **FastAPI backend** — sub-150ms inference with Pydantic validation
+- **FastAPI backend** — single and batch prediction with Pydantic validation
 - **Streamlit dashboard** — probability gauge, SHAP waterfall, risk category
 - **Docker** — containerized for reproducible deployment
 - **CI/CD** — GitHub Actions runs tests on every push
@@ -96,6 +101,7 @@ pip install -r requirements.txt
 
 # Train model
 python src/train_pipeline.py
+python src/select_threshold.py
 
 # Start API
 uvicorn api.main:app --port 8000
@@ -106,14 +112,11 @@ streamlit run app/streamlit_app.py
 
 ## Key Technical Decisions
 
-**Why Random Forest over XGBoost?**
-With 614 training rows, Random Forest's variance reduction through bagging
-outperforms XGBoost's boosting advantage. CV AUC: 0.766 vs 0.762.
+**Why Random Forest?**
+It had the highest validation AUC, only slightly above XGBoost. Decision Tree had higher F1.
 
-**Why threshold 0.77 instead of 0.5?**
-Cost analysis: FP (bad loan approved) costs ₹50k, FN (good loan rejected)
-costs ₹10k. Threshold optimization reduced expected validation loss from
-₹19.1L to ₹5.7L — a 70% reduction.
+**Why threshold 0.83 instead of 0.5?**
+A bad approval is assumed to cost five times a wrong rejection. See the results above.
 
 **Why SHAP over feature importance?**
 sklearn's feature importance measures split frequency, not contribution

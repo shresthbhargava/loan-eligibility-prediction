@@ -34,3 +34,16 @@ def test_predict_matches_threshold(client):
 ])
 def test_invalid_input_is_rejected(client, field, value):
     assert client.post("/predict", json={**APPLICANT, field: value}).status_code == 422
+
+
+def test_batch_matches_single_predictions(client):
+    poor = {**APPLICANT, "Credit_History": 0}
+    batch = client.post("/predict/batch", json=[APPLICANT, poor]).json()
+    singles = [client.post("/predict", json=a).json() for a in (APPLICANT, poor)]
+    assert [b["approval_probability"] for b in batch] == \
+           [s["approval_probability"] for s in singles]
+
+
+@pytest.mark.parametrize("size", [0, 101])
+def test_batch_size_limits(client, size):
+    assert client.post("/predict/batch", json=[APPLICANT] * size).status_code == 422

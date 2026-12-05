@@ -34,7 +34,7 @@ API_URL = os.getenv(
     "API_URL",
     "https://loan-eligibility-prediction-4nh7.onrender.com"  # ← your Render URL
 )
-THRESHOLD = 0.77
+THRESHOLD = 0.83  # keep equal to models/metadata.json
 
 # ── Custom CSS ────────────────────────────────────────────────────────────────
 st.markdown("""
@@ -308,7 +308,7 @@ def main():
     # API status banner
     api_ok = check_api_health()
     if api_ok:
-        st.success("✅ API Connected | RandomForestClassifier | Threshold: 0.77")
+        st.success(f"✅ API Connected | RandomForestClassifier | Threshold: {THRESHOLD}")
     else:
         st.error("❌ API Offline — Start with: uvicorn api.main:app --port 8000")
         st.stop()
@@ -463,7 +463,7 @@ def main():
         m1.metric("ROC-AUC",    "0.8548")
         m2.metric("Precision",  "0.8736")
         m3.metric("Recall",     "0.8941")
-        m4.metric("Threshold",  "0.77")
+        m4.metric("Threshold",  f"{THRESHOLD}")
 
 
 if __name__ == "__main__":
