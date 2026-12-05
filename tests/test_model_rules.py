@@ -1,8 +1,7 @@
 import joblib
 import numpy as np
-import pandas as pd
 
-from config import MODELS_DIR, NON_INCREASING
+from config import MODELS_DIR
 from data_loader import (clean_dependents, engineer_features, handle_credit_history,
                          load_raw_data)
 
