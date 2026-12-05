@@ -8,6 +8,7 @@ RUN pip install --no-cache-dir --upgrade pip && \
 
 COPY src/     ./src/
 COPY api/     ./api/
+COPY web/     ./web/
 COPY models/  ./models/
 COPY data/raw/ ./data/raw/
 COPY data/policy/ ./data/policy/

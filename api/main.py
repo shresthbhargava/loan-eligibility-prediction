@@ -28,6 +28,8 @@ from typing import Optional
 
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, field_validator
 
 # Add src/ to path so we can import our modules
@@ -516,3 +518,12 @@ def ask_policy(body: Question):
     except Exception:
         logger.exception("Policy answer failed")
         raise HTTPException(status_code=502, detail="The language model did not respond")
+
+
+WEB_DIR = Path(__file__).parent.parent / "web"
+app.mount("/static", StaticFiles(directory=WEB_DIR), name="static")
+
+
+@app.get("/", include_in_schema=False)
+def website():
+    return FileResponse(WEB_DIR / "index.html")

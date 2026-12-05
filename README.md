@@ -47,6 +47,11 @@ and men 32% (96). The sample is small, and the model currently uses gender and m
 were written for this project. The right section is ranked first for 15 of 20 and is in the
 top three for 16 of 20. Answer quality has not been measured.
 
+## Web interface
+
+The API also serves a web page at `/` (files in `web/`): live scoring, factors, what-if changes,
+approval rates by group and policy questions. The Streamlit app remains as a second interface.
+
 ## Architecture
 
 ```
