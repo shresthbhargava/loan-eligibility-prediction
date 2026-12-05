@@ -34,6 +34,12 @@ The table uses a 0.5 threshold on 123 validation rows.
 recall 0.376, accuracy 0.553, cost ₹6.3L against ₹7.5L at 0.5. The model rejects many good
 applicants at this setting. Cross-validation AUC is 0.743.
 
+## Decision review and fairness
+
+The dashboard shows the decision, its main factors, what-if changes and approval rates by group.
+On 123 validation rows at the 0.83 threshold, women were approved 12% of the time (25 applicants)
+and men 32% (96). The sample is small, and the model currently uses gender and marital status.
+
 ## Architecture
 
 ```
@@ -102,6 +108,7 @@ pip install -r requirements.txt
 # Train model
 python src/train_pipeline.py
 python src/select_threshold.py
+python src/fairness_report.py
 
 # Start API
 uvicorn api.main:app --port 8000

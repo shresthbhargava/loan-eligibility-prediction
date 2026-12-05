@@ -486,3 +486,9 @@ async def predict_batch(applicants: list[ApplicantInput]):
         raise HTTPException(status_code=422,
                             detail=f"Send between 1 and {MAX_BATCH} applicants")
     return [await predict(a) for a in applicants]
+
+
+@app.get("/fairness", tags=["System"])
+async def fairness():
+    """Validation approval rates by group, produced by src/fairness_report.py."""
+    return json.loads((MODELS_DIR / "fairness.json").read_text())
