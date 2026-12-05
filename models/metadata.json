@@ -1,0 +1,13 @@
+{
+  "threshold": 0.83,
+  "cv_roc_auc": 0.743,
+  "validation": {
+    "rows": 123,
+    "roc_auc": 0.852,
+    "accuracy": 0.553,
+    "precision": 0.941,
+    "recall": 0.376,
+    "cost": 630000,
+    "cost_at_0_5": 750000
+  }
+}

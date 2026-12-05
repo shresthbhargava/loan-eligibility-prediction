@@ -16,6 +16,7 @@
 #   - SHAP computed on request — expensive but necessary for explainability
 # ─────────────────────────────────────────────────────────────────────────────
 
+import json
 import sys
 import time
 import joblib
@@ -45,7 +46,8 @@ logger = get_logger("api")
 # Loading once at startup means every request uses the same in-memory model.
 MODEL      = None
 MODEL_NAME = "final_model"
-THRESHOLD  = 0.77    # cost-optimized threshold from Phase 6
+# Chosen on training data by src/select_threshold.py
+THRESHOLD  = json.loads((MODELS_DIR / "metadata.json").read_text())["threshold"]
 
 
 # ── Startup / shutdown lifecycle ─────────────────────────────────────────────
@@ -473,3 +475,14 @@ async def predict(applicant: ApplicantInput):
         logger.error("Prediction failed: %s", str(e), exc_info=True)
         raise HTTPException(status_code=500,
                             detail=f"Prediction error: {str(e)}")
+
+MAX_BATCH = 100
+
+
+@app.post("/predict/batch", response_model=list[PredictionResponse], tags=["Prediction"])
+async def predict_batch(applicants: list[ApplicantInput]):
+    """Scores up to MAX_BATCH applicants, returned in the order sent."""
+    if not 1 <= len(applicants) <= MAX_BATCH:
+        raise HTTPException(status_code=422,
+                            detail=f"Send between 1 and {MAX_BATCH} applicants")
+    return [await predict(a) for a in applicants]
